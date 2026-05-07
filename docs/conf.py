@@ -205,6 +205,7 @@ extlinks = {
     'iss': ('https://github.com/kovidgoyal/kitty/issues/%s', '#%s'),
     'pull': ('https://github.com/kovidgoyal/kitty/pull/%s', '#%s'),
     'disc': ('https://github.com/kovidgoyal/kitty/discussions/%s', '#%s'),
+    'cve': ('https://cve.mitre.org/cgi-bin/cvename.cgi?name=%s', '%s'),
 }
 
 
