@@ -477,6 +477,48 @@ class TestScreen(BaseTest):
         s.reverse_index()
         self.ae(s.cursor.y, 8)
 
+    def test_scroll_natural_bottom_margin_only(self):
+        # Only bottom margin set (margin_top=0, margin_bottom=2 on 5-line screen).
+        # Scrolling should shift lines within [0..2] upward, leaving lines 3 and 4 untouched.
+        s = self.create_screen()
+        s.draw('AAAAA' + 'BBBBB' + 'CCCCC' + 'DDDDD' + 'EEEEE')
+        s.set_margins(1, 3)  # 1-based: top=1->margin_top=0, bottom=3->margin_bottom=2
+        s.cursor.x, s.cursor.y = 0, 2  # position cursor at bottom margin
+        s.index()  # natural scroll: scrolls region [0..2] up by one
+        self.ae(str(s.line(0)), 'BBBBB')  # shifted up from line 1
+        self.ae(str(s.line(1)), 'CCCCC')  # shifted up from line 2
+        self.ae(str(s.line(2)), '')        # new blank line at bottom of region
+        self.ae(str(s.line(3)), 'DDDDD')  # below margin, unchanged
+        self.ae(str(s.line(4)), 'EEEEE')  # below margin, unchanged
+
+    def test_scroll_natural_top_margin_only(self):
+        # Only top margin set (margin_top=2, margin_bottom=4 on 5-line screen).
+        # Scrolling should shift lines within [2..4] upward, leaving lines 0 and 1 untouched.
+        s = self.create_screen()
+        s.draw('AAAAA' + 'BBBBB' + 'CCCCC' + 'DDDDD' + 'EEEEE')
+        s.set_margins(3, 5)  # 1-based: top=3->margin_top=2, bottom=5->margin_bottom=4
+        s.cursor.x, s.cursor.y = 0, 4  # position cursor at bottom margin
+        s.index()  # natural scroll: scrolls region [2..4] up by one
+        self.ae(str(s.line(0)), 'AAAAA')  # above margin, unchanged
+        self.ae(str(s.line(1)), 'BBBBB')  # above margin, unchanged
+        self.ae(str(s.line(2)), 'DDDDD')  # shifted up from line 3
+        self.ae(str(s.line(3)), 'EEEEE')  # shifted up from line 4
+        self.ae(str(s.line(4)), '')        # new blank line at bottom of region
+
+    def test_scroll_natural_both_margins(self):
+        # Both top and bottom margins set (margin_top=1, margin_bottom=3 on 5-line screen).
+        # Scrolling should shift lines within [1..3] upward, leaving lines 0 and 4 untouched.
+        s = self.create_screen()
+        s.draw('AAAAA' + 'BBBBB' + 'CCCCC' + 'DDDDD' + 'EEEEE')
+        s.set_margins(2, 4)  # 1-based: top=2->margin_top=1, bottom=4->margin_bottom=3
+        s.cursor.x, s.cursor.y = 0, 3  # position cursor at bottom margin
+        s.index()  # natural scroll: scrolls region [1..3] up by one
+        self.ae(str(s.line(0)), 'AAAAA')  # above margin, unchanged
+        self.ae(str(s.line(1)), 'CCCCC')  # shifted up from line 2
+        self.ae(str(s.line(2)), 'DDDDD')  # shifted up from line 3
+        self.ae(str(s.line(3)), '')        # new blank line at bottom of region
+        self.ae(str(s.line(4)), 'EEEEE')  # below margin, unchanged
+
     def test_sgr(self):
         s = self.create_screen()
         s.select_graphic_rendition(0, 1, 37, 42)
