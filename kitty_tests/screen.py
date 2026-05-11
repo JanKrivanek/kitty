@@ -477,6 +477,76 @@ class TestScreen(BaseTest):
         s.reverse_index()
         self.ae(s.cursor.y, 8)
 
+    def test_scroll_with_bottom_margin_only(self):
+        # When only the bottom margin is set (top margin stays at 0),
+        # natural scrolling (index) should only scroll within [0, bottom_margin].
+        # Lines below the bottom margin must remain untouched.
+        s = self.create_screen(cols=5, lines=5)
+        for i, ch in enumerate('abcde'):
+            s.cursor.x, s.cursor.y = 0, i
+            s.draw(ch * s.columns)
+        # set_margins uses 1-based indices; top=1 keeps margin_top at 0
+        s.set_margins(1, 3)  # scrolling region: rows 0-2 (0-indexed)
+        self.ae(s.margin_top, 0)
+        self.ae(s.margin_bottom, 2)
+        # Place cursor at the bottom margin and trigger a natural scroll
+        s.cursor.x, s.cursor.y = 0, 2
+        s.index()
+        # Lines inside the margin scroll up; the new bottom line is cleared
+        self.ae(str(s.line(0)), 'bbbbb')
+        self.ae(str(s.line(1)), 'ccccc')
+        self.ae(str(s.line(2)), '')
+        # Lines below the margin are untouched
+        self.ae(str(s.line(3)), 'ddddd')
+        self.ae(str(s.line(4)), 'eeeee')
+
+    def test_scroll_with_top_margin_only(self):
+        # When only the top margin is set (bottom margin stays at lines-1),
+        # natural scrolling (index) should only scroll within [top_margin, lines-1].
+        # Lines above the top margin must remain untouched.
+        s = self.create_screen(cols=5, lines=5)
+        for i, ch in enumerate('abcde'):
+            s.cursor.x, s.cursor.y = 0, i
+            s.draw(ch * s.columns)
+        # set_margins uses 1-based indices; bottom=5 keeps margin_bottom at lines-1
+        s.set_margins(3, 5)  # scrolling region: rows 2-4 (0-indexed)
+        self.ae(s.margin_top, 2)
+        self.ae(s.margin_bottom, 4)
+        # Place cursor at the bottom margin and trigger a natural scroll
+        s.cursor.x, s.cursor.y = 0, 4
+        s.index()
+        # Lines above the margin are untouched
+        self.ae(str(s.line(0)), 'aaaaa')
+        self.ae(str(s.line(1)), 'bbbbb')
+        # Lines inside the margin scroll up; the new bottom line is cleared
+        self.ae(str(s.line(2)), 'ddddd')
+        self.ae(str(s.line(3)), 'eeeee')
+        self.ae(str(s.line(4)), '')
+
+    def test_scroll_with_both_margins_set(self):
+        # When both top and bottom margins are set, natural scrolling (index)
+        # should only scroll within [top_margin, bottom_margin].
+        # Lines outside the margin region must remain untouched.
+        s = self.create_screen(cols=5, lines=5)
+        for i, ch in enumerate('abcde'):
+            s.cursor.x, s.cursor.y = 0, i
+            s.draw(ch * s.columns)
+        # set_margins uses 1-based indices
+        s.set_margins(2, 4)  # scrolling region: rows 1-3 (0-indexed)
+        self.ae(s.margin_top, 1)
+        self.ae(s.margin_bottom, 3)
+        # Place cursor at the bottom margin and trigger a natural scroll
+        s.cursor.x, s.cursor.y = 0, 3
+        s.index()
+        # Lines above the top margin are untouched
+        self.ae(str(s.line(0)), 'aaaaa')
+        # Lines inside the margin scroll up; the new bottom line is cleared
+        self.ae(str(s.line(1)), 'ccccc')
+        self.ae(str(s.line(2)), 'ddddd')
+        self.ae(str(s.line(3)), '')
+        # Lines below the bottom margin are untouched
+        self.ae(str(s.line(4)), 'eeeee')
+
     def test_sgr(self):
         s = self.create_screen()
         s.select_graphic_rendition(0, 1, 37, 42)
